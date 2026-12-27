@@ -1,15 +1,3 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[1]:
-
-
-get_ipython().run_line_magic('pip', 'install numpy pandas yfinance matplotlib scikit-learn')
-
-
-# In[2]:
-
-
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -64,10 +52,14 @@ for asset_name, symbol in tickers.items():
     df["Return"] = df["Close"].pct_change()
     df.dropna(inplace=True)
 
-    df["Lag_1"] = df["Return"].shift(1)
+    # Features may only use returns up to the previous day.
+    # The rolling windows therefore start from the lagged return.
+    past_return = df["Return"].shift(1)
+
+    df["Lag_1"] = past_return
     df["Lag_5"] = df["Return"].shift(5)
-    df["Rolling_Mean_10"] = df["Return"].rolling(10).mean()
-    df["Rolling_Std_10"] = df["Return"].rolling(10).std()
+    df["Rolling_Mean_10"] = past_return.rolling(10).mean()
+    df["Rolling_Std_10"] = past_return.rolling(10).std()
     df.dropna(inplace=True)
 
     cut = int(len(df) * 0.8)
@@ -94,7 +86,7 @@ for asset_name, symbol in tickers.items():
     pred = model.predict(X_test)
 
     mae = mean_absolute_error(y_test, pred)
-    rmse = mean_squared_error(y_test, pred, squared=False)
+    rmse = np.sqrt(mean_squared_error(y_test, pred))
     r2 = r2_score(y_test, pred)
 
     pos = (pred > 0).astype(int)
@@ -160,10 +152,3 @@ else:
     print("\nSimple strategy performance (based on sign(pred))")
     print(res[["Asset", "Symbol", "AnnualReturn_%", "AnnualVol_%", "Sharpe", "Sortino", "Calmar", "MaxDrawdown_%"]]
           .round(4).to_string(index=False))
-
-
-# In[ ]:
-
-
-
-
